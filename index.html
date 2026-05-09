@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rust + Python App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            transition: transform 0.2s;
+        }
+
+        .card:hover { transform: translateY(-2px); }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .subtitle span { color: #e94560; font-weight: 600; }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            padding: 10px 14px;
+            background: #f0f0f5;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: #555;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        .status-dot.on { background: #22c55e; box-shadow: 0 0 8px #22c55e88; }
+        .status-dot.off { background: #ef4444; }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: border 0.2s;
+            min-height: 80px;
+        }
+        textarea:focus { outline: none; border-color: #302b63; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #302b63, #24243e);
+            color: white;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: scale(1.02); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            background: #f0f0f5;
+            color: #333;
+        }
+        .btn-secondary:hover { background: #e0e0e8; }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f8f8fc;
+            border-radius: 10px;
+            border: 2px solid #e8e8f0;
+            min-height: 60px;
+            transition: all 0.3s;
+        }
+
+        .result-box.has-data {
+            border-color: #302b63;
+            background: #f4f0ff;
+        }
+
+        .result-box.error {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .result-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .result-item {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        .result-item .label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-item .value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-top: 2px;
+        }
+
+        .error-text {
+            color: #dc2626;
+            font-weight: 500;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        .footer a { color: #302b63; text-decoration: none; }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ddd;
+            border-top-color: #302b63;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>
+            <span>⚡</span> Rust + Python
+        </h1>
+        <p class="subtitle">
+            Procesamiento de datos con <span>Rust</span> servido por <span>Python</span>
+        </p>
+
+        <div class="status-bar" id="statusBar">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Verificando conexión...</span>
+        </div>
+
+        <label for="numbersInput">Ingresa números (separados por coma)</label>
+        <textarea id="numbersInput" placeholder="Ej: 10, 25, 3, 87, 42, 15">10, 25, 3, 87, 42, 15</textarea>
+
+        <div class="btn-group">
+            <button class="btn-primary" id="btnProcess" onclick="processNumbers()">
+                🔄 Procesar con Rust
+            </button>
+            <button class="btn-secondary" onclick="document.getElementById('numbersInput').value = ''; clearResult();">
+                ✕ Limpiar
+            </button>
+        </div>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-title">Resultados</div>
+            <div id="resultContent" style="color:#999;">
+                Presiona "Procesar" para calcular...
+            </div>
+        </div>
+
+        <div class="footer">
+            Hecho con ❤️ • Rust + Python • Sin dependencias
+        </div>
+    </div>
+
+    <script>
+        // ── Verificar estado del servidor ──────────────────────────────
+        async function checkStatus() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+
+            try {
+                const res = await fetch('/api/version');
+                const data = await res.json();
+                dot.className = 'status-dot on';
+                text.textContent = data.rust_loaded
+                    ? `✅ Rust v${data.version} cargado y listo`
+                    : '⚠️ Servidor OK, pero Rust no está cargado';
+                if (!data.rust_loaded) text.style.color = '#e94560';
+            } catch {
+                dot.className = 'status-dot off';
+                text.textContent = '❌ No se pudo conectar al servidor';
+                text.style.color = '#ef4444';
+            }
+        }
+
+        // ── Procesar números ───────────────────────────────────────────
+        async function processNumbers() {
+            const btn = document.getElementById('btnProcess');
+            const input = document.getElementById('numbersInput');
+            const resultBox = document.getElementById('resultBox');
+            const resultContent = document.getElementById('resultContent');
+
+            const numbers = input.value.trim();
+            if (!numbers) {
+                resultBox.className = 'result-box error';
+                resultContent.innerHTML = '<span class="error-text">⚠️ Ingresa al menos un número</span>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Procesando...';
+            resultBox.className = 'result-box';
+            resultContent.innerHTML = 'Procesando con Rust...';
+
+            try {
+                const res = await fetch('/api/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ numbers }),
+                });
+                const data = await res.json();
+
+                if (data.error) {
+                    resultBox.className = 'result-box error';
+                    resultContent.innerHTML = `<span class="error-text">⚠️ ${data.error}</span>`;
+                } else {
+                    resultBox.className = 'result-box has-data';
+                    resultContent.innerHTML = `
+                        <div class="result-grid">
+                            <div class="result-item">
+                                <div class="label">Suma</div>
+                                <div class="value">${data.sum}</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="label">Promedio</div>
+                                <div class="value">${data.avg}</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="label">Mínimo</div>
+                                <div class="value">${data.min}</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="label">Máximo</div>
+                                <div class="value">${data.max}</div>
+                            </div>
+                            <div class="result-item" style="grid-column: span 2;">
+                                <div class="label">Cantidad de números</div>
+                                <div class="value">${data.count}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                resultBox.className = 'result-box error';
+                resultContent.innerHTML = `<span class="error-text">⚠️ Error de conexión: ${err.message}</span>`;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '🔄 Procesar con Rust';
+        }
+
+        function clearResult() {
+            const resultBox = document.getElementById('resultBox');
+            const resultContent = document.getElementById('resultContent');
+            resultBox.className = 'result-box';
+            resultContent.innerHTML = 'Presiona "Procesar" para calcular...';
+            resultContent.style.color = '#999';
+        }
+
+        // Permitir Ctrl+Enter para procesar
+        document.getElementById('numbersInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) processNumbers();
+        });
+
+        // Verificar estado al cargar
+        checkStatus();
+    </script>
+</body>
+</html>
